@@ -117,8 +117,8 @@ def _get_project_context_from_db(project_name: str) -> Optional[str]:
         row = cursor.fetchone()
         if row:
             return row[0]
-    except (sqlite3.DatabaseError, OSError, ImportError):
-        logger.exception("Failed to fetch project context for %r.", project_name)
+    except (sqlite3.DatabaseError, OSError, RuntimeError):
+        logger.warning("_get_project_context_from_db: failed to fetch project context for %r; returning None.", project_name, exc_info=True)
         return None
     finally:
         if conn is not None:
@@ -137,8 +137,8 @@ def _get_all_active_project_contexts() -> List[tuple]:
         cursor.execute("SELECT name, project_context FROM projects WHERE project_context IS NOT NULL AND project_context != ''")
         rows = cursor.fetchall()
         return rows
-    except (sqlite3.DatabaseError, OSError, ImportError):
-        logger.exception("Failed to retrieve active project contexts from database.")
+    except (sqlite3.DatabaseError, OSError, ImportError, RuntimeError):
+        logger.warning("_get_all_active_project_contexts: failed to fetch project contexts; returning empty list.", exc_info=True)
         return []
     finally:
         if conn is not None:
@@ -241,7 +241,7 @@ def _send_llm_request(
                     if result.startswith("'") and result.endswith("'"):
                         result = result[1:-1]
                     result_box.append(result)
-            except (urllib.error.URLError, OSError, UnicodeDecodeError, json.JSONDecodeError, KeyError, IndexError, TypeError, AttributeError) as e:
+            except (urllib.error.URLError, OSError, UnicodeDecodeError, json.JSONDecodeError, KeyError, IndexError, TypeError, AttributeError, RuntimeError, ConnectionError) as e:
                 logger.exception("LLM request failed.")
                 error_box.append(e)
 
